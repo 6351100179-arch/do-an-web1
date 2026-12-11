@@ -102,6 +102,7 @@ function doPost(e) {
     var data = JSON.parse(e.postData.contents);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
+    if (String(data.action || "").indexOf("portrait_") === 0) return json_(portraitAction_(ss,data));
     if (String(data.action || "").indexOf("safe_") === 0) return json_(safeAction_(ss, data));
     // ĐĂNG NHẬP QUẢN LÝ
     if (data.action === "login") {
@@ -141,6 +142,15 @@ function doPost(e) {
       if (!kqScan.ok) {
         ghiLogBaoMat_("scan_fail", "Quét không có PIN hợp lệ: " + (data.maID || "?"), "BLOCK");
         return json_({ "status": "error", "message": kqScan.message, "needRelogin": true });
+      }
+      if (String(data.ketQua).indexOf('Hợp lệ')===0) {
+        var person=portraitPerson_(ss,String(data.maID));
+        if(!person) throw Error('ID không tồn tại');
+        if(String(person[7])!=='vehicle') {
+          var lock=LockService.getScriptLock();lock.waitLock(10000);
+          try {var cache=CacheService.getScriptCache(), key='portrait_token_'+String(data.portraitToken||''), expected=JSON.stringify([String(data.maID),String(data.pin)]);if(cache.get(key)!==expected)throw Error('Chưa xác minh ảnh hoặc xác nhận đã hết hạn');cache.remove(key);}finally{lock.releaseLock();}
+          data.ghiChu=(data.ghiChu?data.ghiChu+'; ':'')+'Bảo vệ đã đối chiếu ảnh';
+        }
       }
       var logSheet = ss.getSheetByName("LOG_RA_VAO");
       if (!logSheet) {
@@ -421,4 +431,19 @@ function safeAction_(ss,d) {
     session=props.getProperty('SS_ACTIVE')||'';
     return {status:'success',session:session,people:e.getDataRange().getValues().slice(1).filter(function(r){return session&&r[0]===session;}).map(function(r){return {id:r[2],name:r[3],checked:r[4]===true};}),reports:s.getDataRange().getValues().slice(1).reverse().map(function(r){return {id:r[0],time:r[1],worker:r[2],location:r[3],message:r[4],state:r[5],photo:!!r[6]};})};
   } finally {lock.releaseLock();}
+}
+
+function portraitPerson_(ss,id){var s=ss.getSheetByName('DM_NHAN_SU');return s&&s.getDataRange().getValues().slice(1).find(function(r){return String(r[0]).trim()===id;});}
+function portraitAction_(ss,d){
+ var id=String(d.id||'').trim(), a=d.action, p=portraitPerson_(ss,id);if(!p)throw Error('ID chưa đăng ký');
+ var props=PropertiesService.getScriptProperties(), key='portrait_'+id, cache=CacheService.getScriptCache();
+ if(a==='portrait_save'){
+ if(d.pin!==MAT_KHAU_ADMIN)throw Error('Không có quyền');var photo=String(d.photo||'');if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo)||photo.length>500000)throw Error('Ảnh không hợp lệ hoặc quá lớn');
+ var lock=LockService.getScriptLock();lock.waitLock(10000);try{var old=props.getProperty(key), f=DriveApp.createFile(Utilities.newBlob(Utilities.base64Decode(photo.split(',')[1]),'image/jpeg','SiteSafe-portrait-'+Utilities.getUuid()+'.jpg'));props.setProperty(key,f.getId());if(old)try{DriveApp.getFileById(old).setTrashed(true);}catch(e){} }finally{lock.releaseLock();}return {status:'success'};
+ }
+ if(!xacThucBaoVe_(String(d.pin||'')).ok)throw Error('Không có quyền bảo vệ');
+ var expected=JSON.stringify([id,String(d.pin)]);
+ if(a==='portrait_get'){var fid=props.getProperty(key);if(!fid)throw Error('Chưa có ảnh hồ sơ. Liên hệ quản lý.');var challenge=Utilities.getUuid();cache.put('portrait_challenge_'+challenge,expected,180);return {status:'success',challenge:challenge,photo:'data:image/jpeg;base64,'+Utilities.base64Encode(DriveApp.getFileById(fid).getBlob().getBytes())};}
+ if(a==='portrait_confirm'){var lock=LockService.getScriptLock();lock.waitLock(10000);try{var ck='portrait_challenge_'+String(d.challenge||'');if(cache.get(ck)!==expected)throw Error('Phiên đối chiếu hết hạn');cache.remove(ck);var token=Utilities.getUuid();cache.put('portrait_token_'+token,expected,120);return {status:'success',token:token};}finally{lock.releaseLock();}}
+ throw Error('Action không hợp lệ');
 }
