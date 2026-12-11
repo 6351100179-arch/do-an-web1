@@ -232,7 +232,10 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
 @media(min-width:1450px){.stats-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:1000px){.container{grid-template-columns:210px minmax(0,1fr)}.content,.worker-portal{padding:22px}.scan-layout{grid-template-columns:1fr}.site-header{padding:18px 22px}}
 @media(max-width:700px){.container{display:block;min-height:100vh}.brand{padding:14px 16px}.brand b{font-size:21px}.brand-mark{width:36px;height:36px}.site-header{padding:14px 16px}.site-header h1{font-size:16px}.site-tag{display:none}.role-panel{padding:10px}.role-bar{flex-direction:row;flex-wrap:wrap}.role-btn{flex:1 1 95px;width:auto;text-align:center;font-size:11px;padding:10px 5px}.nav-label{margin:4px 5px 8px}.tabs{flex-direction:row;flex-wrap:wrap;padding:8px 10px}.tab{flex:1 1 40%;text-align:center;font-size:12px}.content,.worker-portal{padding:16px}.page-heading{font-size:24px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat-card{padding:12px}.stat-card p{font-size:26px}.panel{padding:14px}.scan-layout{gap:12px}#register.active{grid-template-columns:1fr}.w-card{padding:14px}.filter-bar button{flex:1 1 auto}.w-history-item{flex-wrap:wrap;gap:6px}}
-    </style>
+    
+.ss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:20px 0}.ss-box{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.ss-box canvas{max-height:250px}.ss-list{max-height:420px;overflow:auto}.ss-item{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.ss-item button,.ss-item select{margin:6px;padding:8px}.ss-item img{max-width:100%;max-height:350px}.ss-box textarea,.ss-box input{width:100%;margin:6px 0;padding:10px;border:1px solid #cbd7e1;border-radius:8px}.ss-box label{display:block}.ss-box input[type=checkbox]{width:auto;margin-right:10px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
 </head>
 <body>
 
@@ -394,7 +397,9 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
             <button onclick="exportCSV('history')" class="btn-warning" style="flex:1 1 auto;">📥 Xuất CSV Lịch sử</button>
         </div>
 
-        <h3>👥 Danh sách đang có mặt</h3>
+        <div class="ss-grid"><section class="ss-box"><h3>Lượt vào / ra — tối đa 100 bản ghi gần nhất</h3><canvas id="ss-hours"></canvas></section><section class="ss-box"><h3>Nhân sự đăng ký theo đơn vị</h3><canvas id="ss-units"></canvas></section></div>
+<section class="ss-box"><h3>🚨 SOS — Kiểm đếm sơ tán</h3><p>Danh sách theo nhật ký cổng, không thay thế kiểm đếm thực tế. Không tự gửi cảnh báo cứu hộ.</p><button class="btn-danger" onclick="ssStart()">Bắt đầu kiểm đếm</button> <button onclick="ssEnd()">Kết thúc phiên</button> <button onclick="ssLoad()">Làm mới</button><p id="ss-count"></p><div id="ss-people" class="ss-list"></div></section>
+<section class="ss-box"><h3>⚠ Báo cáo nguy cơ</h3><button onclick="ssLoad()">Tải báo cáo</button><p id="ss-admin-msg" role="status"></p><div id="ss-reports" class="ss-list"></div></section><h3>👥 Danh sách đang có mặt</h3>
         <div class="table-responsive">
             <table id="presenceTable">
                 <thead><tr><th>Mã ID</th><th>Họ Tên</th><th>Đơn Vị</th><th>Loại</th><th>Giờ vào</th><th>Trạng thái</th></tr></thead>
@@ -510,6 +515,7 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
       <div id="w-history"><div style="text-align:center;color:#999;padding:20px;">Đang tải...</div></div>
     </div>
 
+    <section class="ss-box"><h3>⚠ Gửi báo cáo nguy cơ</h3><label>Vị trí<input id="ss-location" maxlength="200" placeholder="VD: Tầng 3"></label><label>Nội dung<textarea id="ss-message" maxlength="2000" rows="4"></textarea></label><label>Ảnh (không bắt buộc)<input id="ss-file" type="file" accept="image/*"></label><button id="ss-send" onclick="ssReport()">Gửi báo cáo</button><p id="ss-worker-msg" role="status"></p></section>
     <div class="w-card">
       <h3>📞 Liên hệ khẩn cấp</h3>
       <div class="w-actions">
@@ -757,6 +763,7 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
 
             await stopScanner();
             switchTab('admin');
+            ssLoad();
         }
 
         showToast('Đã chuyển vai trò: ' + (role === 'guard' ? 'Bảo vệ' : role === 'admin' ? 'Quản lý' : 'Công nhân'));
@@ -884,6 +891,7 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
     }
 
     function capNhatSoLieu() {
+        if (typeof ssDraw === "function") ssDraw();
         const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
         const ok = historyList.filter(h => h.ketQua === 'Hợp lệ').length;
         const bad = historyList.filter(h => String(h.ketQua).includes('Cảnh báo')).length;
@@ -1767,5 +1775,14 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
         if (workerBtn) setRole('worker', workerBtn);
     }
 </script>
-</body>
+<script>
+let ssSession='', ssCharts=[];
+async function ssApi(action,extra={}){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,pin:currentPin,...extra})});const x=await r.json();if(x.status!=='success')throw Error(x.message||'Lỗi API');return x;}
+function ssEl(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;}
+async function ssLoad(action='safe_list',extra={}){if(currentRole!=='admin'||!currentPin)return;const msg=document.getElementById('ss-admin-msg');try{const x=await ssApi(action,extra);if(currentRole!=='admin')return;ssSession=x.session;const p=document.getElementById('ss-people'),r=document.getElementById('ss-reports');p.replaceChildren();r.replaceChildren();document.getElementById('ss-count').textContent=x.session?`Đã xác nhận ${x.people.filter(v=>v.checked).length}/${x.people.length} — Chưa xác nhận ${x.people.filter(v=>!v.checked).length}`:'Chưa có phiên kiểm đếm';x.people.forEach(v=>{const l=ssEl('label','',p);l.className='ss-item';const c=ssEl('input','',l);c.type='checkbox';c.checked=v.checked;c.onchange=()=>ssLoad('safe_mark',{session:ssSession,id:v.id,checked:c.checked});ssEl('span',v.id+' · '+v.name,l);});x.reports.forEach(v=>{const b=ssEl('div','',r);b.className='ss-item';ssEl('strong',v.location+' · '+v.worker,b);ssEl('p',v.message,b);ssEl('small',new Date(v.time).toLocaleString('vi-VN'),b);const s=ssEl('select','',b);['Chờ xử lý','Đang xử lý','Đã xử lý'].forEach(t=>{const o=ssEl('option',t,s);o.value=t;});s.value=v.state;s.onchange=()=>ssLoad('safe_update',{id:v.id,state:s.value});if(v.photo){const k=ssEl('button','Xem ảnh',b);k.onclick=async()=>{try{const z=await ssApi('safe_photo',{id:v.id});if(currentRole==='admin'){const im=ssEl('img','',b);im.src=z.photo;k.remove();}}catch(e){msg.textContent=e.message;}};}});msg.textContent='Đã cập nhật';}catch(e){msg.textContent=e.message;}}
+function ssStart(){if(confirm('Bắt đầu phiên kiểm đếm theo nhật ký cổng hiện tại?'))ssLoad('safe_start');}
+function ssEnd(){if(ssSession&&confirm('Kết thúc phiên, kể cả khi còn người chưa xác nhận?'))ssLoad('safe_end',{session:ssSession});}
+async function ssReport(){if(currentRole!=='worker'||!workerData)return;const b=document.getElementById('ss-send'),m=document.getElementById('ss-worker-msg');b.disabled=true;try{const location=document.getElementById('ss-location').value.trim(),message=document.getElementById('ss-message').value.trim(),id=workerData.nhanSu.maID; if(!location||!message)throw Error('Nhập vị trí và nội dung');let photo='';const f=document.getElementById('ss-file').files[0];if(f){if(f.size>15000000)throw Error('Ảnh tối đa 15 MB');const im=await createImageBitmap(f);const c=document.createElement('canvas'),k=Math.min(1,900/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close();photo=c.toDataURL('image/jpeg',.65);if(photo.length>280000)throw Error('Ảnh quá lớn, chọn ảnh khác');}await ssApi('safe_report',{id,location,message,photo});m.textContent='Đã gửi báo cáo';['ss-location','ss-message','ss-file'].forEach(i=>document.getElementById(i).value='');}catch(e){m.textContent=e.message;}finally{b.disabled=false;}}
+function ssDraw(){if(currentRole!=='admin'||typeof Chart==='undefined')return;const a=Array(24).fill(0),b=Array(24).fill(0),u=new Map();historyList.forEach(h=>{if(!String(h.ketQua).startsWith('Hợp lệ'))return;const m=String(h.thoiGian).match(/(\d{1,2}):\d{2}/);if(!m||+m[1]>23)return;const hd=layHanhDong(h);if(hd==='in')a[+m[1]]++;if(hd==='out')b[+m[1]]++;});danhSachNhanSu.forEach(r=>{if(r[7]==='vehicle')return;const k=String(r[2]||'Chưa phân đơn vị');u.set(k,(u.get(k)||0)+1);});ssCharts.forEach(c=>c.destroy());ssCharts=[new Chart(document.getElementById('ss-hours'),{type:'bar',data:{labels:a.map((_,i)=>i+'h'),datasets:[{label:'Vào',data:a,backgroundColor:'#205b86'},{label:'Ra',data:b,backgroundColor:'#f6b544'}]}}),new Chart(document.getElementById('ss-units'),{type:'doughnut',data:{labels:[...u.keys()],datasets:[{data:[...u.values()]}]}})];}
+</script></body>
 </html>

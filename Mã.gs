@@ -102,6 +102,7 @@ function doPost(e) {
     var data = JSON.parse(e.postData.contents);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
+    if (String(data.action || "").indexOf("safe_") === 0) return json_(safeAction_(ss, data));
     // ĐĂNG NHẬP QUẢN LÝ
     if (data.action === "login") {
       if (data.pin === MAT_KHAU_ADMIN) return json_({ "status": "success" });
@@ -380,4 +381,44 @@ function doGet(e) {
   } catch (error) {
     return ContentService.createTextOutput(JSON.stringify([])).setMimeType(ContentService.MimeType.JSON);
   }
+}
+// SiteSafe: dữ liệu bổ sung, không sửa các sheet hiện hữu.
+function safeAction_(ss,d) {
+  var a=d.action, admin=d.pin===MAT_KHAU_ADMIN;
+  if(a!== 'safe_report' && !admin) throw Error('Không có quyền quản lý');
+  var lock=LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    function sheet(n,headers){var s=ss.getSheetByName(n); if(!s){s=ss.insertSheet(n);s.appendRow(headers);}return s;}
+    function clean(v,n){return String(v||'').trim().slice(0,n).replace(/^[=+@-]/,"'$&");}
+    if(a==='safe_report'){
+      var dm=ss.getSheetByName('DM_NHAN_SU'); var id=String(d.id||'');
+      if(!dm || !dm.getDataRange().getValues().slice(1).some(function(r){return String(r[0])===id;})) throw Error('Mã nhân sự không hợp lệ');
+      var loc=clean(d.location,200), msg=clean(d.message,2000), photo=String(d.photo||'');
+      if(!loc||!msg) throw Error('Thiếu vị trí hoặc nội dung');
+      if(photo && (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo)||photo.length>280000)) throw Error('Ảnh không hợp lệ hoặc quá lớn');
+      var s=sheet('SS_NGUY_CO',['ID','Thời gian','Nhân sự','Vị trí','Nội dung','Trạng thái','Ảnh Drive ID']);
+      var fid=''; if(photo){var blob=Utilities.newBlob(Utilities.base64Decode(photo.split(',')[1]),'image/jpeg','SiteSafe-'+Utilities.getUuid()+'.jpg');fid=DriveApp.createFile(blob).getId();}
+      s.appendRow([Utilities.getUuid(),new Date(),clean(id,100),loc,msg,'Chờ xử lý',fid]);return {status:'success'};
+    }
+    var s=sheet('SS_NGUY_CO',['ID','Thời gian','Nhân sự','Vị trí','Nội dung','Trạng thái','Ảnh Drive ID']);
+    var e=sheet('SS_SO_TAN',['Phiên','Thời gian','Mã ID','Họ tên','Đã xác nhận']);
+    var props=PropertiesService.getScriptProperties(), session=props.getProperty('SS_ACTIVE')||'';
+    var rows=e.getDataRange().getValues().slice(1);
+    if(a==='safe_start'){
+      if(session) throw Error('Đã có phiên kiểm đếm');
+      var log=ss.getSheetByName('LOG_RA_VAO'), last=Object.create(null), dm=ss.getSheetByName('DM_NHAN_SU'), types=Object.create(null);
+      if(dm)dm.getDataRange().getValues().slice(1).forEach(function(r){types[String(r[0])]=String(r[7]);});
+      if(log)log.getDataRange().getValues().slice(1).forEach(function(r){var hd=chuanHanhDong_(r[3],r[4]);if(hd&&String(r[4]).indexOf('Hợp lệ')===0)last[String(r[1])]=[hd,r[2]];});
+      session=Utilities.getUuid();var batch=Object.keys(last).filter(function(id){return last[id][0]==='in'&&types[id]!=='vehicle';}).map(function(id){return [session,new Date(),clean(id,100),clean(last[id][1],200),false];});
+      if(batch.length)e.getRange(e.getLastRow()+1,1,batch.length,5).setValues(batch);props.setProperty('SS_ACTIVE',session);
+    } else if(a==='safe_mark'){
+      if(!session||d.session!==session)throw Error('Phiên đã thay đổi');
+      var i=rows.findIndex(function(r){return r[0]===session&&String(r[2])===String(d.id);});if(i<0)throw Error('Không tìm thấy');e.getRange(i+2,5).setValue(d.checked===true);
+    } else if(a==='safe_end'){if(!session||d.session!==session)throw Error('Phiên đã thay đổi');props.deleteProperty('SS_ACTIVE');}
+    else if(a==='safe_update'){var rr=s.getDataRange().getValues().slice(1), j=rr.findIndex(function(r){return r[0]===d.id;});if(j<0||['Chờ xử lý','Đang xử lý','Đã xử lý'].indexOf(d.state)<0)throw Error('Dữ liệu không hợp lệ');s.getRange(j+2,6).setValue(d.state);}
+    else if(a==='safe_photo'){var r=s.getDataRange().getValues().slice(1).find(function(r){return r[0]===d.id;});if(!r||!r[6])throw Error('Không có ảnh');return {status:'success',photo:'data:image/jpeg;base64,'+Utilities.base64Encode(DriveApp.getFileById(r[6]).getBlob().getBytes())};}
+    else if(a!=='safe_list')throw Error('Action không hợp lệ');
+    session=props.getProperty('SS_ACTIVE')||'';
+    return {status:'success',session:session,people:e.getDataRange().getValues().slice(1).filter(function(r){return session&&r[0]===session;}).map(function(r){return {id:r[2],name:r[3],checked:r[4]===true};}),reports:s.getDataRange().getValues().slice(1).reverse().map(function(r){return {id:r[0],time:r[1],worker:r[2],location:r[3],message:r[4],state:r[5],photo:!!r[6]};})};
+  } finally {lock.releaseLock();}
 }
