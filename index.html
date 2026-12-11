@@ -215,6 +215,59 @@
             h1 { font-size: 26px; }
             .stats-grid { grid-template-columns: repeat(6, 1fr); }
         }
+
+        /* Dashboard theme — presentation only */
+        :root { --navy:#173451; --blue:#185ba5; --ink:#24374b; --muted:#52677c; --line:#dce5ee; --surface:#f1f5f9; }
+        body { background:var(--surface); color:var(--ink); padding:24px; line-height:1.5; }
+        .container { max-width:1320px; padding:28px; border:1px solid var(--line); border-radius:18px; box-shadow:0 8px 32px #1734510d; }
+        h1 { background:var(--navy); color:white; margin:0 0 24px; padding:24px 16px; border-radius:12px; letter-spacing:.35px; line-height:1.4; }
+        h2,h3 { color:var(--navy); letter-spacing:.1px; }
+        .role-bar { gap:10px; margin:12px 0 24px; }
+        .role-btn { border:1px solid #b9cce0; border-radius:9px; padding:12px 18px; color:var(--navy); background:#f5f8fc; }
+        .role-btn.active { background:var(--navy); color:white; border-color:var(--navy); }
+        .tabs { background:#edf3f9; border:1px solid var(--line); padding:5px; border-radius:12px; gap:5px; margin-bottom:24px; }
+        .tab { border-radius:8px; padding:13px 12px; color:var(--muted); }
+        .tab.active { background:white; color:var(--blue); border-bottom:0; box-shadow:0 2px 7px #17345118; }
+        .stats-grid { gap:14px; margin-bottom:24px; }
+        .stat-card { border:1px solid var(--line); border-top:4px solid currentColor; border-radius:12px; padding:18px 10px; text-align:left; box-shadow:0 3px 10px #17345108; }
+        .stat-card h3 { color:var(--muted); font-size:12px; font-weight:600; margin-bottom:8px; }
+        .stat-card p { font-size:30px; line-height:1.2; font-variant-numeric:tabular-nums; }
+        .stat-card.bg-blue { background:#f0f6ff; color:#185ba5; }
+        .stat-card.bg-green { background:#edf8f1; color:#167447; }
+        .stat-card.bg-red { background:#fff1f2; color:#b92e3e; }
+        .stat-card.bg-orange { background:#fff5e8; color:#a34c0b; }
+        .stat-card.bg-purple { background:#f5f0ff; color:#6741a5; }
+        button { background:var(--blue); border-radius:8px; font-size:14px; min-height:42px; transition:background .15s,box-shadow .15s; }
+        button:hover { background:#124a89; }
+        button:disabled { background:#8895a3; }
+        .btn-success { background:#167447; } .btn-success:hover { background:#105c38; }
+        .btn-warning { background:#f4c65d; color:#523500; } .btn-warning:hover { background:#e8b744; }
+        .btn-danger { background:#b92e3e; } .btn-danger:hover { background:#982332; }
+        .btn-download { min-height:32px; background:#16788b; }
+        .role-btn:hover { background:#e4edf7; color:var(--navy); }
+        .role-btn.active:hover { background:var(--navy); color:white; }
+        input,select,textarea { color:var(--ink); background:white; }
+        .form-group input,.form-group select,.form-group textarea,.manual-input input,.filter-bar input { border:1px solid #cbd8e5; border-radius:8px; min-width:0; }
+        input:focus,select:focus,textarea:focus,button:focus-visible { outline:2px solid #4088cf; outline-offset:2px; }
+        .form-group label,.filter-bar label { color:var(--navy); }
+        .info-banner,.warn-banner,.guard-session-bar { border-radius:9px; padding:13px 16px; }
+        .info-banner { background:#edf5ff; border-left-color:var(--blue); }
+        .table-responsive { border:1px solid var(--line); border-radius:10px; margin-bottom:20px; }
+        #dataTable th,#historyTable th,#presenceTable th,#warnTable th,#rangeTable th { background:#eaf0f7; color:var(--navy); font-weight:700; }
+        #dataTable td,#historyTable td,#presenceTable td,#warnTable td,#rangeTable td,#dataTable th,#historyTable th,#presenceTable th,#warnTable th,#rangeTable th { padding:12px; border:0; border-bottom:1px solid var(--line); }
+        .table-responsive tbody tr:nth-child(even) { background:#f7f9fc; }
+        .table-responsive tbody tr:hover { background:#edf5ff; }
+        #reader { border:1px solid var(--line); border-radius:12px; padding:8px; background:#f8fafc; }
+        #reader video { border-radius:8px; max-width:100%; }
+        .worker-portal { max-width:1320px; margin:20px auto; }
+        .w-hero { background:linear-gradient(120deg,#173451,#185ba5); box-shadow:none; }
+        .w-stat,.w-card,.w-login-box,.qr-card { border:1px solid var(--line); border-radius:14px; box-shadow:0 4px 18px #1734510c; }
+        .w-actions { margin-bottom:20px; }
+        .w-login-box input { font-size:16px; letter-spacing:0; }
+        .toast { max-width:calc(100vw - 24px); text-align:center; }
+        .w-history-item { gap:8px; flex-wrap:wrap; }
+        @media(max-width:767px) { body { padding:10px; } .container { padding:14px; border-radius:12px; } h1 { font-size:19px; padding:18px 10px; } .role-btn { flex:1 1 100%; } .tab { flex:1 1 40%; } .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; } .stat-card { padding:13px 10px; } .stat-card p { font-size:25px; } .manual-input button { flex:1 1 100%; } .filter-bar button { flex:1 1 auto; } #register .form-group > div { flex-wrap:wrap; } #register .form-group > div > div { min-width:140px; } .w-card { padding:14px; } }
+        @media(prefers-reduced-motion:reduce) { .content.active,.worker-portal.active,.danger { animation:none; } button,.tab,.toast { transition:none; } }
     </style>
 </head>
 <body>
@@ -547,46 +600,39 @@
         sessionStorage.setItem(GUARD_SESSION_TIME, String(guardLastActivity));
     }
 
-    async function guardLogin() {
-        const input = document.getElementById('guard-pin-input');
-        const errEl = document.getElementById('guard-login-err');
-        const btn = document.getElementById('guard-login-btn');
-        const pin = String(input.value || '').trim();
-
-        errEl.textContent = '';
-        if (!pin) { errEl.textContent = 'Vui lòng nhập mã PIN'; return; }
-        if (pin.length < 4) { errEl.textContent = 'Mã PIN phải có ít nhất 4 ký tự'; return; }
-
-        btn.disabled = true; btn.innerText = 'Đang kiểm tra...';
-
+    let guardLoginPending = false;
+    async function guardLogin(activate = true) {
+        if (guardLoginPending) return false;
+        const password = prompt("Vui lòng nhập Mã PIN để truy cập Lực lượng Bảo vệ:");
+        if (password === null) return false;
+        const pin = password.trim();
+        if (pin.length < 4) { alert('Mã PIN phải có ít nhất 4 ký tự'); return false; }
+        guardLoginPending = true;
         try {
+            showToast('Đang kiểm tra mã PIN...');
             const res = await fetch(API_URL, {
                 method: 'POST',
                 body: JSON.stringify({ action: 'login_guard', pin: pin }),
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' }
             });
             const r = await res.json();
-
             if (r.status !== 'success') {
-                errEl.textContent = r.message || 'Đăng nhập thất bại';
-                btn.disabled = false; btn.innerText = '🔓 Đăng nhập';
-                input.value = '';
-                input.focus();
-                return;
+                alert(r.message || 'Mã PIN không đúng! Truy cập bị từ chối.');
+                return false;
             }
-
             guardPin = pin;
             guardCapNhatHoatDong();
             sessionStorage.setItem(GUARD_SESSION_KEY, pin);
-            input.value = '';
-            dongGuardLogin();
             capNhatGuardBar();
             startGuardTimer();
             showToast('✅ Đăng nhập bảo vệ thành công');
-            switchTab('scan-qr');
+            if (activate && currentRole === 'guard') switchTab('scan-qr');
+            return true;
         } catch (e) {
-            errEl.textContent = 'Lỗi kết nối: ' + e.message;
-            btn.disabled = false; btn.innerText = '🔓 Đăng nhập';
+            alert('Không kiểm tra được mã PIN (lỗi kết nối). Vui lòng thử lại.');
+            return false;
+        } finally {
+            guardLoginPending = false;
         }
     }
 
@@ -599,14 +645,10 @@
         capNhatGuardBar();
         stopScanner();
         if (msg) showToast(msg, 4000);
-        if (currentRole === 'guard') {
-            moGuardLogin();
-        }
     }
 
     function moGuardLogin() {
-        document.getElementById('guard-login-overlay').style.display = 'flex';
-        setTimeout(() => document.getElementById('guard-pin-input').focus(), 100);
+        return guardLogin();
     }
 
     function dongGuardLogin() {
@@ -664,6 +706,9 @@
     }
 
     async function setRole(role, btn) {
+        if (role === 'guard' && !guardSessionConHan()) {
+            if (!(await guardLogin(false))) return;
+        }
         if (role === 'admin') {
             const password = prompt("Vui lòng nhập Mã PIN để truy cập Ban Quản Lý:");
             if (password === null) return;
