@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Hệ Thống Quản Lý An Toàn - Check-in/out Công Trình</title>
+    <title>SiteSafe | Hệ Thống Quản Lý An Toàn - Check-in/out Công Trình</title>
 
     <script src="https://unpkg.com/html5-qrcode"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -216,58 +216,22 @@
             .stats-grid { grid-template-columns: repeat(6, 1fr); }
         }
 
-        /* Dashboard theme — presentation only */
-        :root { --navy:#173451; --blue:#185ba5; --ink:#24374b; --muted:#52677c; --line:#dce5ee; --surface:#f1f5f9; }
-        body { background:var(--surface); color:var(--ink); padding:24px; line-height:1.5; }
-        .container { max-width:1320px; padding:28px; border:1px solid var(--line); border-radius:18px; box-shadow:0 8px 32px #1734510d; }
-        h1 { background:var(--navy); color:white; margin:0 0 24px; padding:24px 16px; border-radius:12px; letter-spacing:.35px; line-height:1.4; }
-        h2,h3 { color:var(--navy); letter-spacing:.1px; }
-        .role-bar { gap:10px; margin:12px 0 24px; }
-        .role-btn { border:1px solid #b9cce0; border-radius:9px; padding:12px 18px; color:var(--navy); background:#f5f8fc; }
-        .role-btn.active { background:var(--navy); color:white; border-color:var(--navy); }
-        .tabs { background:#edf3f9; border:1px solid var(--line); padding:5px; border-radius:12px; gap:5px; margin-bottom:24px; }
-        .tab { border-radius:8px; padding:13px 12px; color:var(--muted); }
-        .tab.active { background:white; color:var(--blue); border-bottom:0; box-shadow:0 2px 7px #17345118; }
-        .stats-grid { gap:14px; margin-bottom:24px; }
-        .stat-card { border:1px solid var(--line); border-top:4px solid currentColor; border-radius:12px; padding:18px 10px; text-align:left; box-shadow:0 3px 10px #17345108; }
-        .stat-card h3 { color:var(--muted); font-size:12px; font-weight:600; margin-bottom:8px; }
-        .stat-card p { font-size:30px; line-height:1.2; font-variant-numeric:tabular-nums; }
-        .stat-card.bg-blue { background:#f0f6ff; color:#185ba5; }
-        .stat-card.bg-green { background:#edf8f1; color:#167447; }
-        .stat-card.bg-red { background:#fff1f2; color:#b92e3e; }
-        .stat-card.bg-orange { background:#fff5e8; color:#a34c0b; }
-        .stat-card.bg-purple { background:#f5f0ff; color:#6741a5; }
-        button { background:var(--blue); border-radius:8px; font-size:14px; min-height:42px; transition:background .15s,box-shadow .15s; }
-        button:hover { background:#124a89; }
-        button:disabled { background:#8895a3; }
-        .btn-success { background:#167447; } .btn-success:hover { background:#105c38; }
-        .btn-warning { background:#f4c65d; color:#523500; } .btn-warning:hover { background:#e8b744; }
-        .btn-danger { background:#b92e3e; } .btn-danger:hover { background:#982332; }
-        .btn-download { min-height:32px; background:#16788b; }
-        .role-btn:hover { background:#e4edf7; color:var(--navy); }
-        .role-btn.active:hover { background:var(--navy); color:white; }
-        input,select,textarea { color:var(--ink); background:white; }
-        .form-group input,.form-group select,.form-group textarea,.manual-input input,.filter-bar input { border:1px solid #cbd8e5; border-radius:8px; min-width:0; }
-        input:focus,select:focus,textarea:focus,button:focus-visible { outline:2px solid #4088cf; outline-offset:2px; }
-        .form-group label,.filter-bar label { color:var(--navy); }
-        .info-banner,.warn-banner,.guard-session-bar { border-radius:9px; padding:13px 16px; }
-        .info-banner { background:#edf5ff; border-left-color:var(--blue); }
-        .table-responsive { border:1px solid var(--line); border-radius:10px; margin-bottom:20px; }
-        #dataTable th,#historyTable th,#presenceTable th,#warnTable th,#rangeTable th { background:#eaf0f7; color:var(--navy); font-weight:700; }
-        #dataTable td,#historyTable td,#presenceTable td,#warnTable td,#rangeTable td,#dataTable th,#historyTable th,#presenceTable th,#warnTable th,#rangeTable th { padding:12px; border:0; border-bottom:1px solid var(--line); }
-        .table-responsive tbody tr:nth-child(even) { background:#f7f9fc; }
-        .table-responsive tbody tr:hover { background:#edf5ff; }
-        #reader { border:1px solid var(--line); border-radius:12px; padding:8px; background:#f8fafc; }
-        #reader video { border-radius:8px; max-width:100%; }
-        .worker-portal { max-width:1320px; margin:20px auto; }
-        .w-hero { background:linear-gradient(120deg,#173451,#185ba5); box-shadow:none; }
-        .w-stat,.w-card,.w-login-box,.qr-card { border:1px solid var(--line); border-radius:14px; box-shadow:0 4px 18px #1734510c; }
-        .w-actions { margin-bottom:20px; }
-        .w-login-box input { font-size:16px; letter-spacing:0; }
-        .toast { max-width:calc(100vw - 24px); text-align:center; }
-        .w-history-item { gap:8px; flex-wrap:wrap; }
-        @media(max-width:767px) { body { padding:10px; } .container { padding:14px; border-radius:12px; } h1 { font-size:19px; padding:18px 10px; } .role-btn { flex:1 1 100%; } .tab { flex:1 1 40%; } .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; } .stat-card { padding:13px 10px; } .stat-card p { font-size:25px; } .manual-input button { flex:1 1 100%; } .filter-bar button { flex:1 1 auto; } #register .form-group > div { flex-wrap:wrap; } #register .form-group > div > div { min-width:140px; } .w-card { padding:14px; } }
-        @media(prefers-reduced-motion:reduce) { .content.active,.worker-portal.active,.danger { animation:none; } button,.tab,.toast { transition:none; } }
+
+:root{--nav:#142638;--ink:#172b3d;--muted:#64748b;--line:#dce4eb;--accent:#f6b544;--blue:#205b86}
+body{margin:0;padding:0;background:#eef2f6;color:var(--ink);font-family:Segoe UI,Arial,sans-serif;line-height:1.5}
+.container{max-width:none;margin:0;padding:0;background:transparent;box-shadow:none;border-radius:0;overflow:visible;display:grid;grid-template-columns:250px minmax(0,1fr);grid-template-rows:auto auto 1fr;min-height:100vh}
+.brand{grid-column:1;grid-row:1;background:var(--nav);color:white;padding:28px 22px;display:flex;align-items:center;gap:12px}.brand-mark{background:var(--accent);color:var(--nav);width:44px;height:44px;display:grid;place-items:center;border-radius:12px;font-size:25px}.brand b{font-size:24px;letter-spacing:-1px}.brand small{display:block;color:#aabccc;font-size:10px;letter-spacing:1.4px}
+.site-header{grid-column:2;grid-row:1;background:white;padding:20px 32px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.site-header h1{margin:0;text-align:left;color:var(--ink);font-size:20px;text-transform:none}.site-header small{color:var(--muted);font-size:12px}.site-tag{font-size:11px;font-weight:700;color:#76500b;background:#fff2d7;padding:7px 12px;border-radius:20px;white-space:nowrap}
+.role-panel{grid-column:1;grid-row:2;background:var(--nav);padding:10px 16px 18px}.nav-label{color:#9eb0c2;font-size:10px;font-weight:700;letter-spacing:1.5px;margin:8px 10px 12px}.role-bar{display:flex;flex-direction:column;gap:7px;margin:0}.role-btn{width:100%;text-align:left;background:transparent;color:#d7e1eb;border:1px solid transparent;border-radius:8px;padding:12px 10px;font-size:13px}.role-btn:hover{background:#263d51;color:white}.role-btn.active{background:#31475a;color:white;border-left:3px solid var(--accent)}
+.tabs{z-index:1;grid-column:1;grid-row:3;align-self:stretch;background:var(--nav);display:flex;flex-direction:column;justify-content:flex-start;flex-wrap:nowrap;border:0;margin:0;padding:12px 16px;gap:7px}.tab{flex:0 0 auto;text-align:left;color:#b9c9d8;border-radius:8px;padding:13px 10px;font-size:13px}.tab:hover{background:#263d51}.tab.active{background:var(--accent);color:#182b3b;border:0}.sidebar-fill{grid-column:1;grid-row:3;background:var(--nav);z-index:0}
+.content,.worker-portal{grid-column:2;grid-row:2 / span 2;min-width:0;padding:30px 32px;margin:0;max-width:none}.content.active,.worker-portal.active{animation:none}.page-kicker{color:#8b5d12;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}.page-heading{font-size:30px;color:var(--ink);margin:4px 0 6px;letter-spacing:-.7px}.page-sub{color:var(--muted);font-size:14px;margin:0 0 24px}h2,h3{color:var(--ink)}
+.stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0 24px}.stat-card{background:white!important;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:left;position:relative;box-shadow:0 3px 10px #14263808}.stat-card h3{color:var(--muted);font-size:12px;margin:0 0 8px}.stat-card p{font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums}.stat-card:after{content:' ';position:absolute;right:14px;top:16px;width:10px;height:10px;border-radius:3px;background:#4384b4}.stat-card.bg-green:after{background:#25956a}.stat-card.bg-red:after{background:#d94c52}.stat-card.bg-orange:after{background:#e6a02c}.stat-card.bg-purple:after{background:#8468bb}
+.scan-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:start}.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:22px;min-width:0}.panel h3{margin:0 0 5px;font-size:18px}.panel-note{color:var(--muted);font-size:13px;margin:0 0 18px}.camera-stage{background:#172b3d;border-radius:12px;padding:12px;min-height:180px;display:flex;align-items:center;justify-content:center}#reader{background:transparent;max-width:100%!important;width:100%!important;margin:0!important;color:white}#reader video{display:block;max-width:100%;border-radius:8px}.camera-help{color:var(--muted);font-size:12px;margin:10px 0}.camera-action{width:100%;margin:14px 0 0;background:#205b86}.manual-input{margin-top:12px}.manual-input input{min-width:0;width:100%}.scan-layout .manual-input button{width:100%;flex:1 1 100%}.result-box{overflow-wrap:anywhere}.info-banner{background:#e6eff7;border-left-color:#397ba8;color:#304b60}.guard-session-bar{border-radius:8px}.guard-session-bar button{min-height:30px}
+button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}button:hover{background:#174568}.btn-success{background:#197650}.btn-warning{background:#f6b544;color:#38280d}.btn-danger{background:#b83e49}.btn-download{min-height:30px}.form-group input,.form-group select,.manual-input input,.filter-bar input{border:1px solid #cbd7e1;border-radius:8px;background:white;color:var(--ink)}.form-group label{color:#34485b}input:focus,select:focus,button:focus-visible{outline:2px solid #4384b4;outline-offset:2px}
+#register.active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}#register>h2,#register>.info-banner,#register>#btn-save,#register>.page-kicker{grid-column:1/-1}#register .form-group{background:white;padding:16px;border:1px solid var(--line);border-radius:10px;margin:0}#register .form-group>div{flex-wrap:wrap}#register .form-group>div>div{min-width:130px}.table-responsive{background:white;border:1px solid var(--line);border-radius:10px;margin-bottom:24px}#dataTable th,#historyTable th,#presenceTable th,#warnTable th,#rangeTable th{background:#dfe8f0;color:var(--ink)}.table-responsive table td,.table-responsive table th{border-color:#e5ebf0!important;padding:12px!important}.table-responsive tbody tr:nth-child(even){background:#f7f9fb}.table-responsive tbody tr:hover{background:#edf4fa}.w-hero{background:linear-gradient(120deg,#142638,#205b86);box-shadow:none;text-align:left}.w-card,.w-stat,.w-login-box,.qr-card{border:1px solid var(--line);box-shadow:0 4px 16px #1426380a}.w-actions{margin-bottom:20px}.w-login-box{max-width:460px;margin:40px auto}.w-login-box input{letter-spacing:0;font-size:16px}.toast{max-width:calc(100vw - 24px);text-align:center}
+@media(min-width:1450px){.stats-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:1000px){.container{grid-template-columns:210px minmax(0,1fr)}.content,.worker-portal{padding:22px}.scan-layout{grid-template-columns:1fr}.site-header{padding:18px 22px}}
+@media(max-width:700px){.container{display:block;min-height:100vh}.brand{padding:14px 16px}.brand b{font-size:21px}.brand-mark{width:36px;height:36px}.site-header{padding:14px 16px}.site-header h1{font-size:16px}.site-tag{display:none}.role-panel{padding:10px}.role-bar{flex-direction:row;flex-wrap:wrap}.role-btn{flex:1 1 95px;width:auto;text-align:center;font-size:11px;padding:10px 5px}.nav-label{margin:4px 5px 8px}.tabs{flex-direction:row;flex-wrap:wrap;padding:8px 10px}.tab{flex:1 1 40%;text-align:center;font-size:12px}.content,.worker-portal{padding:16px}.page-heading{font-size:24px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat-card{padding:12px}.stat-card p{font-size:26px}.panel{padding:14px}.scan-layout{gap:12px}#register.active{grid-template-columns:1fr}.w-card{padding:14px}.filter-bar button{flex:1 1 auto}.w-history-item{flex-wrap:wrap;gap:6px}}
     </style>
 </head>
 <body>
@@ -289,16 +253,18 @@
 </div>
 
 <div class="container">
-    <h1>🏗️ Hệ Thống Quản Lý An Toàn Công Trình</h1>
+    <div class="brand"><span class="brand-mark">◈</span><div><b>SiteSafe</b><small>CONSTRUCTION SAFETY</small></div></div>
+    <header class="site-header"><div><small>SiteSafe / Không gian làm việc</small><h1>Hệ thống quản lý an toàn công trình</h1></div><span class="site-tag">KIỂM SOÁT RA VÀO</span></header>
 
-    <div style="text-align:center; margin-bottom: 5px; font-size: 13px; color:#666; font-weight:bold;">BẠN ĐANG TRUY CẬP VỚI VAI TRÒ:</div>
+    <div class="role-panel"><div class="nav-label">VAI TRÒ TRUY CẬP</div>
     <div class="role-bar">
         <button class="role-btn active" onclick="setRole('guard', this)">👮 Lực lượng Bảo vệ</button>
         <button class="role-btn" onclick="setRole('admin', this)">👔 Ban Quản lý / Chỉ huy</button>
         <button class="role-btn" onclick="setRole('worker', this)">👷 Công nhân / Khách</button>
     </div>
 
-    <div class="tabs">
+    </div>
+    <div class="sidebar-fill" aria-hidden="true"></div><div class="tabs">
         <div class="tab active" onclick="switchTab('scan-qr')">📷 Check-in / Check-out</div>
         <div class="tab" onclick="switchTab('register')">📝 Đăng ký & Cấp mã</div>
         <div class="tab" onclick="switchTab('my-qr')">🪪 Tra cứu thẻ QR</div>
@@ -306,7 +272,7 @@
     </div>
 
     <!-- TAB 1: QUÉT QR (chỉ bảo vệ) -->
-    <div id="scan-qr" class="content active">
+    <div id="scan-qr" class="content active"><div class="page-kicker">01 / Kiểm soát cổng</div><h2 class="page-heading">Trung tâm quét QR</h2><p class="page-sub">Theo dõi và ghi nhận lượt ra vào công trình.</p>
         <div class="info-banner">
             <strong>Hướng dẫn:</strong> Quét mã QR cá nhân hoặc mã tại cổng. Hệ thống tự động ghi nhận giờ vào/ra.
         </div>
@@ -322,14 +288,14 @@
             <div class="stat-card bg-blue"><h3>Khách hôm nay</h3><p id="stat-visitors">0</p></div>
         </div>
 
-        <div id="reader" style="width: 100%; max-width: 400px; margin: 0 auto;"></div>
+        <div class="scan-layout"><section class="panel"><h3>Camera quét mã QR</h3><p class="panel-note">Đưa mã QR vào vùng nhận diện của camera.</p><div class="camera-stage"><div id="reader" style="width: 100%; max-width: 400px; margin: 0 auto;"></div></div><button class="camera-action" onclick="switchTab('scan-qr')">📷 Bật / mở lại camera</button><p class="camera-help">Đăng nhập bảo vệ và cấp quyền camera khi trình duyệt yêu cầu.</p></section><section class="panel"><h3>Nhập mã thủ công</h3><p class="panel-note">Sử dụng mã định danh khi không thể quét QR.</p>
 
         <div class="manual-input">
             <input type="text" id="manualCode" placeholder="Nhập mã QR thủ công (VD: NV021)" onkeypress="if(event.key==='Enter') manualCheckIn()">
             <button onclick="manualCheckIn()">✅ Xác nhận</button>
         </div>
 
-        <div id="result-qr" class="result-box"></div>
+        <div id="result-qr" class="result-box"></div></section></div>
     </div>
 
     <!-- TAB 2: ĐĂNG KÝ -->
@@ -411,7 +377,7 @@
 
     <!-- TAB 4: DASHBOARD -->
     <div id="admin" class="content">
-        <h2>📊 Bảng Điều Khiển Quản Lý</h2>
+        <div class="page-kicker">02 / Quản trị</div><h2 class="page-heading">Bảng điều khiển quản lý</h2><p class="page-sub">Tổng quan nhân sự, hiện diện và lịch sử ra vào.</p>
 
         <div class="stats-grid">
             <div class="stat-card bg-orange"><h3>Đang có mặt</h3><p id="dash-present">0</p></div>
@@ -481,7 +447,6 @@
             </table>
         </div>
     </div>
-</div>
 
 <!-- CỔNG CÔNG NHÂN -->
 <div id="worker-portal" class="worker-portal">
@@ -557,6 +522,7 @@
   </div>
 </div>
 
+</div>
 <script>
     // ==========================================
     // CẤU HÌNH
