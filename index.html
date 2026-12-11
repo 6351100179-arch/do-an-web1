@@ -660,15 +660,23 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
         setTimeout(() => t.classList.remove('show'), duration);
     }
 
-    async function stopScanner() {
-        try {
-            if (html5QrCode && html5QrCode.isScanning) {
-                await html5QrCode.stop();
-                isScanning = false;
-            }
-        } catch (e) {
-            console.warn('Dừng camera:', e);
-        }
+    let cameraQueue = Promise.resolve();
+    let cameraGeneration = 0;
+    let cameraWanted = false;
+    function cameraAllowed() {
+        return cameraWanted && currentRole === 'guard' && !!guardPin &&
+            Date.now() - guardLastActivity <= GUARD_TIMEOUT_MS &&
+            document.getElementById('scan-qr').classList.contains('active');
+    }
+    function stopScanner() {
+        cameraWanted = false;
+        cameraGeneration++;
+        isScanning = false;
+        cameraQueue = cameraQueue.catch(console.warn).then(async () => {
+            if (html5QrCode.isScanning) await html5QrCode.stop();
+            html5QrCode.clear();
+        }).catch(e => console.warn('Dừng camera:', e));
+        return cameraQueue;
     }
 
     async function setRole(role, btn) {
@@ -1188,52 +1196,54 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
     }
 
     async function onScanSuccess(decodedText) {
-        if (!isScanning) return;
+        if (!isScanning || !cameraAllowed()) return;
+        const generation = cameraGeneration;
         isScanning = false;
         try { html5QrCode.pause(true); } catch(e) {}
-        await syncPresence();
-        processQRCode(decodedText);
-        setTimeout(() => {
-            try {
-                html5QrCode.resume();
-                isScanning = true;
-            } catch(e) {
-                startScanner();
-            }
-        }, 3000);
+        try {
+            await syncPresence();
+            if (generation === cameraGeneration && cameraAllowed()) processQRCode(decodedText);
+        } finally {
+            setTimeout(() => {
+                if (generation !== cameraGeneration || !cameraAllowed()) return;
+                try {
+                    html5QrCode.resume();
+                    isScanning = true;
+                } catch(e) { restartScanner(); }
+            }, 3000);
+        }
     }
 
     function startScanner() {
-        html5QrCode.start(
-            { facingMode: "environment" },
-            {
-                fps: 10,
-                qrbox: function(viewfinderWidth, viewfinderHeight) {
-                    let minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-                    return { width: Math.floor(minEdge * 0.7), height: Math.floor(minEdge * 0.7) };
-                },
-                experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-            },
-            onScanSuccess
-        ).then(() => {
-            isScanning = true;
+        cameraWanted = true;
+        const generation = ++cameraGeneration;
+        cameraQueue = cameraQueue.catch(console.warn).then(async () => {
+            if (generation !== cameraGeneration || !cameraAllowed()) return;
+            isScanning = false;
+            if (html5QrCode.isScanning) await html5QrCode.stop();
+            html5QrCode.clear();
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            if (generation !== cameraGeneration || !cameraAllowed()) return;
+            await html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: function(w, h) {
+                    const edge = Math.floor(Math.min(w, h) * 0.7);
+                    return { width: edge, height: edge };
+                }, experimentalFeatures: { useBarCodeDetectorIfSupported: true } },
+                onScanSuccess
+            );
+            isScanning = generation === cameraGeneration && cameraAllowed();
         }).catch(err => {
-            console.error("Lỗi camera QR:", err);
-            showToast("Không thể mở Camera. Vui lòng kiểm tra quyền truy cập!", 4000);
+            console.error('Lỗi camera QR:', err);
+            if (generation === cameraGeneration && cameraAllowed()) {
+                isScanning = false;
+                showToast('Không thể mở Camera. Vui lòng kiểm tra quyền truy cập!', 4000);
+            }
         });
+        return cameraQueue;
     }
 
-    function restartScanner() {
-        try {
-            if (html5QrCode.isScanning) {
-                html5QrCode.stop().then(() => startScanner());
-            } else {
-                startScanner();
-            }
-        } catch(e) {
-            startScanner();
-        }
-    }
+    function restartScanner() { return startScanner(); }
 
     function switchTab(tabId) {
         if (tabId === 'scan-qr' && currentRole !== 'guard') {
