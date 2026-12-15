@@ -104,6 +104,7 @@ function doPost(e) {
 
     if (String(data.action || "").indexOf("portrait_") === 0) return json_(portraitAction_(ss,data));
     if (String(data.action || "").indexOf("safe_") === 0) return json_(safeAction_(ss, data));
+    if (String(data.action || "").indexOf("pair_") === 0) return json_(pairAction_(data));
     // ĐĂNG NHẬP QUẢN LÝ
     if (data.action === "login") {
       if (data.pin === MAT_KHAU_ADMIN) return json_({ "status": "success" });
@@ -446,4 +447,31 @@ function portraitAction_(ss,d){
  if(a==='portrait_get'){var fid=props.getProperty(key);if(!fid)throw Error('Chưa có ảnh hồ sơ. Liên hệ quản lý.');var challenge=Utilities.getUuid();cache.put('portrait_challenge_'+challenge,expected,180);return {status:'success',challenge:challenge,photo:'data:image/jpeg;base64,'+Utilities.base64Encode(DriveApp.getFileById(fid).getBlob().getBytes())};}
  if(a==='portrait_confirm'){var lock=LockService.getScriptLock();lock.waitLock(10000);try{var ck='portrait_challenge_'+String(d.challenge||'');if(cache.get(ck)!==expected)throw Error('Phiên đối chiếu hết hạn');cache.remove(ck);var token=Utilities.getUuid();cache.put('portrait_token_'+token,expected,120);return {status:'success',token:token};}finally{lock.releaseLock();}}
  throw Error('Action không hợp lệ');
+}
+
+// Phiên ghép nối tạm thời, không lưu ảnh camera điện thoại.
+function pairAction_(d){
+ if(!xacThucBaoVe_(String(d.pin||'')).ok) throw Error('PIN bảo vệ không hợp lệ');
+ var c=CacheService.getScriptCache(), l=LockService.getScriptLock();l.waitLock(10000);
+ try{
+ var a=d.action, key='pair_auto_'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(d.pin||''))), now=Date.now();
+ if(a==='pair_create'){
+ var previous=c.get(key), old=previous?JSON.parse(previous):null;
+ if(old && now<old.until && old.hostDevice!==d.device && !d.takeover)throw Error('HOST_BUSY');
+ var s={owner:Utilities.getUuid(),hostDevice:String(d.device||''),phone:'',until:now+1800000,job:null};c.put(key,JSON.stringify(s),1800);return {status:'success',token:s.owner};}
+ var raw=c.get(key);if(!raw)throw Error('Chưa có laptop hoạt động hoặc phiên hết hạn. Bật camera laptop trước rồi kết nối lại.');
+ var s=JSON.parse(raw);if(now>=s.until)throw Error('Phiên hết hạn');
+ if(a==='pair_join'){if(s.phone && s.phoneDevice!==d.device && !d.takeover)throw Error('PHONE_BUSY');if(s.job && s.job.state!=='done')throw Error('Laptop đang xử lý lượt trước; vui lòng chờ.');s.phone=Utilities.getUuid();s.phoneDevice=String(d.device||'');s.job=null;}
+ else if(a==='pair_send'||a==='pair_status'||a==='pair_leave'){if(!s.phone||d.token!==s.phone)throw Error('Sai phiên điện thoại');}
+ else if(d.token!==s.owner)throw Error('Sai phiên laptop');
+ if(s.job && now-s.job.time>180000)s.job=null;
+ if(a==='pair_send'){if(s.job&&s.job.state!=='done')throw Error('Laptop đang xử lý lượt trước');var id=String(d.id||'').trim();if(!id||id.length>100||/[<>]/.test(id))throw Error('Mã QR không hợp lệ');s.job={id:id,request:Utilities.getUuid(),time:now,state:'pending'};}
+ var job=null;
+ if(a==='pair_poll'&&s.job&&s.job.state==='pending'){s.job.state='claimed';job=s.job;}
+ if(a==='pair_finish'&&s.job&&s.job.request===d.request&&s.job.state==='claimed'){s.job.state='done';s.job.message=String(d.message||'Đã xử lý').slice(0,250);}
+ if(a==='pair_leave'){s.phone='';}
+ if(a==='pair_close'){c.remove(key);return {status:'success'};}
+ c.put(key,JSON.stringify(s),Math.max(1,Math.ceil((s.until-now)/1000)));
+ return {status:'success',token:a==='pair_join'?s.phone:undefined,job:job,connected:!!s.phone,state:s.job?s.job.state:'idle',message:s.job&&s.job.message||'',request:s.job&&s.job.request||''};
+ }finally{l.releaseLock();}
 }

@@ -1844,26 +1844,28 @@ async function autoFaceCheck(img,g,done){
  }catch(e){if(active())note.textContent='AI không khả dụng: '+e.message+'. Có thể đối chiếu thủ công.';}return false;
 }
 
-let pairSession=null, pairEpoch=0, pairTimer=null, pairBusy=false;
+let pairSession=null, pairEpoch=0, pairTimer=null, pairBusy=false, pairConnecting=false;
+const pairDevice=(()=>{try{let id=localStorage.getItem('sitesafe_device_v2');if(!id){id=crypto.randomUUID();localStorage.setItem('sitesafe_device_v2',id);}return id;}catch(e){return crypto.randomUUID();}})();
 const pairEl=id=>document.getElementById(id);
 function pairStatus(t){pairEl('pair-status').textContent=t;}
 async function pairApi(action,extra={},s=pairSession){return portraitApi({action,pin:s?.pin||guardPin,token:s?.token||'',...extra});}
 function pairDisconnect(){const old=pairSession;pairSession=null;pairEpoch++;clearTimeout(pairTimer);pairBusy=false;pairEl('pair-next').hidden=true;pairStatus('Đã ngắt kết nối');if(old)return pairApi(old.mode==='host'?'pair_close':'pair_leave',{},old).catch(()=>{});}
 async function pairConnect(){
- if(currentRole!=='guard')return;
+ if(currentRole!=='guard'||pairConnecting)return;
  if(!guardSessionConHan()&&!(await guardLogin(false)))return;
- await stopScanner(); const epoch=++pairEpoch; const mode=pairEl('pair-mode').value;cameraWanted=true;const gen=++cameraGeneration;
+ pairConnecting=true; await stopScanner(); const epoch=++pairEpoch; const mode=pairEl('pair-mode').value;cameraWanted=true;const gen=++cameraGeneration;
  pairStatus('Đang kết nối…');
  try{
  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('Cần HTTPS và quyền camera');
- const r=await pairApi(mode==='host'?'pair_create':'pair_join',{});
+ const action=mode==='host'?'pair_create':'pair_join'; let r;
+ try{r=await pairApi(action,{device:pairDevice});}catch(e){if(!/HOST_BUSY|PHONE_BUSY/.test(e.message))throw e;if(!confirm('Có phiên cũ đang hoạt động. Thay thế phiên cũ? Nếu laptop được thay thế, hãy kết nối lại điện thoại.'))throw Error('Đã hủy thay thế phiên');r=await pairApi(action,{device:pairDevice,takeover:true});}
  if(epoch!==pairEpoch)return;
  pairSession={mode,token:r.token,pin:guardPin};
  await prepareDevices(gen);if(epoch!==pairEpoch)return;
  if(mode==='host'){await startFaceCamera(gen);if(!faceStream)throw Error('Không mở được camera laptop');pairStatus('Camera laptop đã mở — chờ điện thoại');}
  else{if(!html5QrCode)html5QrCode=new Html5Qrcode('reader');await html5QrCode.start({facingMode:'environment'},{fps:10,qrbox: (w,h)=>{const n=Math.floor(Math.min(w,h)*.7);return {width:n,height:n};}},pairScan);if(epoch!==pairEpoch){await closeQR();return;}isScanning=true;qrStatus('Camera điện thoại đang quét QR');pairStatus('Đã ghép nối — đưa QR vào camera');}
  if(epoch===pairEpoch)pairPoll(epoch);
- }catch(e){if(epoch===pairEpoch){await stopScanner();pairStatus('Lỗi: '+cameraError(e));}}
+ }catch(e){if(epoch===pairEpoch){await stopScanner();pairStatus('Lỗi: '+cameraError(e));}}finally{pairConnecting=false;}
 }
 async function pairScan(id){const s=pairSession;if(!s||s.mode!=='phone'||pairBusy||!isScanning||!cameraAllowed())return;pairBusy=true;isScanning=false;try{html5QrCode.pause(false);}catch(e){}try{await pairApi('pair_send',{id},s);if(pairSession===s)pairStatus('Đã gửi QR — chờ laptop xác minh');}catch(e){if(pairSession===s){pairStatus('Lỗi gửi: '+e.message);pairEl('pair-next').hidden=false;}}}
 function pairNext(){if(pairSession?.mode!=='phone'||!cameraAllowed())return;pairEl('pair-next').hidden=true;pairBusy=false;try{html5QrCode.resume();isScanning=true;pairStatus('Sẵn sàng quét lượt mới');}catch(e){pairStatus(e.message);}}
@@ -1872,7 +1874,7 @@ async function pairPoll(epoch){const s=pairSession;if(!s||epoch!==pairEpoch||!ca
  if(s.mode==='host'){if(r.job){pairStatus('Đang xác minh mã '+r.job.id);let msg='Đã xử lý — xem kết quả trên laptop';try{await init();await syncPresence();if(epoch!==pairEpoch)return;await processQRCode(r.job.id);msg=pairEl('result-qr').textContent.trim().slice(0,250)||msg;}catch(e){msg='Lỗi xử lý: '+e.message;}if(epoch!==pairEpoch)return;await pairApi('pair_finish',{request:r.job.request,message:msg},s);pairStatus(msg);}else if(!r.connected)pairStatus('Đang chờ điện thoại kết nối tự động');else if(r.state==='idle')pairStatus('Đã ghép nối — chờ QR');}
  else if(pairBusy&&r.state==='done'){pairStatus(r.message||'Laptop đã xử lý');pairEl('pair-next').hidden=false;}
  else if(pairBusy&&r.state==='idle'){pairStatus('Phiên quét đã hết hạn hoặc chưa nhận được');pairEl('pair-next').hidden=false;}
- }catch(e){if(epoch===pairEpoch)pairStatus('Đồng bộ lỗi: '+e.message);}
+ }catch(e){if(epoch===pairEpoch){if(/Sai phiên|Phiên hết hạn|Chưa có laptop/.test(e.message)){await stopScanner();pairStatus('Phiên đã thay đổi. Bấm bật camera và kết nối lại.');return;}pairStatus('Đồng bộ lỗi: '+e.message);}}
  if(epoch===pairEpoch)pairTimer=setTimeout(()=>pairPoll(epoch),2500);
 }
 pairEl('pair-mode').value = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1) ? 'phone' : 'host';
