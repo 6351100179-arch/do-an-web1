@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>SiteSafe | Hệ Thống Quản Lý An Toàn - Check-in/out Công Trình</title>
 
-    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
@@ -1861,11 +1861,11 @@ async function pairConnect(){
  try{r=await pairApi(action,{device:pairDevice});}catch(e){if(!/HOST_BUSY|PHONE_BUSY/.test(e.message))throw e;if(!confirm('Có phiên cũ đang hoạt động. Thay thế phiên cũ? Nếu laptop được thay thế, hãy kết nối lại điện thoại.'))throw Error('Đã hủy thay thế phiên');r=await pairApi(action,{device:pairDevice,takeover:true});}
  if(epoch!==pairEpoch)return;
  pairSession={mode,token:r.token,pin:guardPin};
- await prepareDevices(gen);if(epoch!==pairEpoch)return;
+ if(mode==='host')await prepareDevices(gen);if(epoch!==pairEpoch)return;
  if(mode==='host'){await startFaceCamera(gen);if(!faceStream)throw Error('Không mở được camera laptop');pairStatus('Camera laptop đã mở — chờ điện thoại');}
- else{if(!html5QrCode)html5QrCode=new Html5Qrcode('reader');await html5QrCode.start({facingMode:'environment'},{fps:10,qrbox: (w,h)=>{const n=Math.floor(Math.min(w,h)*.7);return {width:n,height:n};}},pairScan);if(epoch!==pairEpoch){await closeQR();return;}isScanning=true;qrStatus('Camera điện thoại đang quét QR');pairStatus('Đã ghép nối — đưa QR vào camera');}
+ else{if(typeof Html5Qrcode==='undefined')throw Error('Không tải được thư viện QR. Kiểm tra mạng và tải lại trang.');if(!html5QrCode)html5QrCode=new Html5Qrcode('reader');await html5QrCode.start({facingMode:'environment'},{fps:10,qrbox: (w,h)=>{const n=Math.floor(Math.min(w,h)*.7);return {width:n,height:n};}},pairScan);if(epoch!==pairEpoch){await closeQR();return;}isScanning=true;qrStatus('Camera điện thoại đang quét QR');pairStatus('Đã ghép nối — đưa QR vào camera');}
  if(epoch===pairEpoch)pairPoll(epoch);
- }catch(e){if(epoch===pairEpoch){await stopScanner();pairStatus('Lỗi: '+cameraError(e));}}finally{pairConnecting=false;}
+ }catch(e){if(epoch===pairEpoch){await stopScanner();pairStatus('Lỗi '+(mode==='phone'?'điện thoại':'laptop')+': '+cameraError(e));}}finally{pairConnecting=false;}
 }
 async function pairScan(id){const s=pairSession;if(!s||s.mode!=='phone'||pairBusy||!isScanning||!cameraAllowed())return;pairBusy=true;isScanning=false;try{html5QrCode.pause(false);}catch(e){}try{await pairApi('pair_send',{id},s);if(pairSession===s)pairStatus('Đã gửi QR — chờ laptop xác minh');}catch(e){if(pairSession===s){pairStatus('Lỗi gửi: '+e.message);pairEl('pair-next').hidden=false;}}}
 function pairNext(){if(pairSession?.mode!=='phone'||!cameraAllowed())return;pairEl('pair-next').hidden=true;pairBusy=false;try{html5QrCode.resume();isScanning=true;pairStatus('Sẵn sàng quét lượt mới');}catch(e){pairStatus(e.message);}}
