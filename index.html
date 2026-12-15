@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>SiteSafe | Hệ Thống Quản Lý An Toàn - Check-in/out Công Trình</title>
 
-    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
@@ -291,7 +291,7 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
             <div class="stat-card bg-blue"><h3>Khách hôm nay</h3><p id="stat-visitors">0</p></div>
         </div>
 
-        <div class="scan-layout"><section class="panel"><h3>Camera quét mã QR</h3><p class="panel-note">Đưa mã QR vào vùng nhận diện của camera.</p><label>Thiết bị QR <select id="qr-device"></select></label><div class="camera-stage"><div id="reader" style="width: 100%; max-width: 400px; margin: 0 auto;"></div></div><button class="camera-action" onclick="switchTab('scan-qr')">📷 Bật / mở lại camera</button><p class="camera-help">Đăng nhập bảo vệ và cấp quyền camera khi trình duyệt yêu cầu.</p></section><section class="panel"><h3>Camera 2 — Khuôn mặt</h3><label>Thiết bị khuôn mặt <select id="face-device"></select></label><video id="face-video" autoplay muted playsinline style="width:100%;background:#172b3d;border-radius:10px;min-height:120px"></video><p id="face-status" role="status">Chưa mở camera</p><h3>Nhập mã thủ công</h3><p class="panel-note">Sử dụng mã định danh khi không thể quét QR.</p>
+        <div class="scan-layout"><section class="panel"><h3>Camera quét mã QR</h3><p class="panel-note">Đưa mã QR vào vùng nhận diện của camera.</p><label>Thiết bị QR <select id="qr-device"></select></label><div class="camera-stage"><div id="reader" style="width: 100%; max-width: 400px; margin: 0 auto;"></div></div><button class="camera-action" onclick="switchTab('scan-qr')">📷 Bật / mở lại camera</button><p id="qr-status" role="status" class="camera-help">Camera chưa mở</p><button type="button" onclick="stopScanner()">Tắt camera</button><p class="camera-help">Đăng nhập bảo vệ và cấp quyền camera khi trình duyệt yêu cầu.</p></section><section class="panel"><h3>Camera 2 — Khuôn mặt</h3><label>Thiết bị khuôn mặt <select id="face-device"></select></label><video id="face-video" autoplay muted playsinline style="width:100%;background:#172b3d;border-radius:10px;min-height:120px"></video><p id="face-status" role="status">Chưa mở camera</p><h3>Nhập mã thủ công</h3><p class="panel-note">Sử dụng mã định danh khi không thể quét QR.</p>
 
         <div class="manual-input">
             <input type="text" id="manualCode" placeholder="Nhập mã QR thủ công (VD: NV021)" onkeypress="if(event.key==='Enter') manualCheckIn()">
@@ -679,11 +679,11 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
         stopFaceCamera();
         if (portraitCancel) portraitCancel();
         cameraWanted = false;
+        qrStatus("Camera đã tắt");
         cameraGeneration++;
         isScanning = false;
         cameraQueue = cameraQueue.catch(console.warn).then(async () => {
-            if (html5QrCode.isScanning) await html5QrCode.stop();
-            html5QrCode.clear();
+            await closeQR();
         }).catch(e => console.warn('Dừng camera:', e));
         return cameraQueue;
     }
@@ -1136,7 +1136,9 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
     // ==========================================
     // QUÉT QR
     // ==========================================
-    const html5QrCode = new Html5Qrcode("reader");
+    let html5QrCode = null;
+    function qrStatus(t) { document.getElementById("qr-status").textContent = t; }
+    async function closeQR() { if (!html5QrCode) return; try { if ([2,3].includes(html5QrCode.getState())) await html5QrCode.stop(); } finally { html5QrCode.clear(); } }
     let isScanning = false;
 
     async function processQRCode(decodedText) {
@@ -1219,10 +1221,10 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
     }
 
     async function onScanSuccess(decodedText) {
-        if (!isScanning || !cameraAllowed() || portraitBusy) return;
+        if (!isScanning || !cameraAllowed() || portraitBusy || manualBusy) return;
         const generation = cameraGeneration;
         isScanning = false;
-        try { html5QrCode.pause(true); } catch(e) {}
+        try { html5QrCode.pause(false); } catch(e) {}
         try {
             await syncPresence();
             if (generation === cameraGeneration && cameraAllowed()) await processQRCode(decodedText);
@@ -1245,10 +1247,12 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
         cameraQueue = cameraQueue.catch(console.warn).then(async () => {
             if (generation !== cameraGeneration || !cameraAllowed()) return;
             isScanning = false;
-            if (html5QrCode.isScanning) await html5QrCode.stop();
-            html5QrCode.clear();
+            await closeQR();
             await new Promise(resolve => requestAnimationFrame(resolve));
             if (generation !== cameraGeneration || !cameraAllowed()) return;
+            qrStatus("Đang xin quyền và tìm camera…");
+            if (typeof Html5Qrcode === "undefined") throw Error("Không tải được thư viện QR. Kiểm tra Internet.");
+            if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
             await prepareDevices(generation);
             if (generation !== cameraGeneration || !cameraAllowed()) return;
             const qrDevice = document.getElementById("qr-device").value;
@@ -1261,12 +1265,13 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
                 onScanSuccess
             );
             isScanning = generation === cameraGeneration && cameraAllowed();
-            if (isScanning) void startFaceCamera(generation);
+            if (isScanning) { qrStatus("Camera QR đang hoạt động"); await startFaceCamera(generation); } else { await closeQR(); }
         }).catch(err => {
             console.error('Lỗi camera QR:', err);
             if (generation === cameraGeneration && cameraAllowed()) {
                 isScanning = false;
-                showToast('Không thể mở Camera. Vui lòng kiểm tra quyền truy cập!', 4000);
+                qrStatus("Không mở được QR: " + cameraError(err));
+                showToast(cameraError(err), 5000);
             }
         });
         return cameraQueue;
@@ -1303,18 +1308,21 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
         }
     }
 
+    let manualBusy = false;
     async function manualCheckIn() {
+        if(currentRole !== "guard") return;
         if (!guardSessionConHan()) { moGuardLogin(); return; }
         const code = document.getElementById('manualCode').value.trim();
         if (!code) { showToast('Vui lòng nhập mã!'); return; }
         document.getElementById('manualCode').value = '';
-        if (portraitBusy) return;
+        if (portraitBusy || manualBusy) return;
+        manualBusy = true;
         const generation = cameraGeneration;
         const wasScanning = isScanning;
         isScanning = false;
-        try { if (wasScanning) html5QrCode.pause(true); } catch(e) {}
+        try { if (wasScanning) html5QrCode.pause(false); } catch(e) {}
         try { await syncPresence(); if (generation === cameraGeneration && currentRole === 'guard') await processQRCode(code); }
-        finally { if (wasScanning && generation === cameraGeneration && cameraAllowed()) { try { html5QrCode.resume(); isScanning = true; } catch(e) { restartScanner(); } } }
+        finally { manualBusy = false; if (wasScanning && generation === cameraGeneration && cameraAllowed()) { try { html5QrCode.resume(); isScanning = true; } catch(e) { restartScanner(); } } }
     }
 
     // ==========================================
@@ -1798,7 +1806,7 @@ button{background:#205b86;border-radius:8px;font-size:14px;min-height:40px}butto
     // Khôi phục phiên công nhân nếu đã đăng nhập trước đó
     if (localStorage.getItem('worker_maID')) {
         const workerBtn = document.querySelector('.role-btn[onclick*="worker"]');
-        if (workerBtn) setRole('worker', workerBtn);
+        if (workerBtn) window.addEventListener('load', () => setRole('worker', workerBtn));
     }
 </script>
 <script>
@@ -1838,20 +1846,22 @@ async function portraitReview(id,name,generation){
 let faceStream=null, faceRequest=0, faceModels=null;
 function faceStatus(t){document.getElementById('face-status').textContent=t;}
 function stopFaceCamera(){faceRequest++;if(faceStream)faceStream.getTracks().forEach(t=>t.stop());faceStream=null;document.getElementById('face-video').srcObject=null;faceStatus('Camera khuôn mặt đã tắt');}
+function cameraError(e){const n=e?.name||'',m=e?.message||String(e);if(n==='NotAllowedError'||/Permission denied/i.test(m))return 'Chưa cấp quyền camera. Bấm biểu tượng cạnh địa chỉ web và cho phép Camera.';if(n==='NotReadableError'||/Could not start/i.test(m))return 'Camera đang bận hoặc thiết bị không hỗ trợ mở đồng thời.';if(n==='NotFoundError')return 'Không tìm thấy camera.';return m;}
 async function prepareDevices(g){
- if(!navigator.mediaDevices)throw Error('Camera yêu cầu HTTPS');
- let devices=await navigator.mediaDevices.enumerateDevices();
- if(!devices.some(d=>d.kind==='videoinput'&&d.deviceId)){const temp=await navigator.mediaDevices.getUserMedia({video:true});temp.getTracks().forEach(t=>t.stop());devices=await navigator.mediaDevices.enumerateDevices();}
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('Mở website bằng HTTPS hoặc localhost.');
+ const temp=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+ let devices;try{devices=await navigator.mediaDevices.enumerateDevices();}finally{temp.getTracks().forEach(t=>t.stop());}
  if(g!==cameraGeneration)return;
  const cams=devices.filter(d=>d.kind==='videoinput'&&d.deviceId);
- for(const [id,index] of [['qr-device',0],['face-device',1]]){const el=document.getElementById(id),old=el.value;el.replaceChildren();cams.forEach((d,i)=>el.add(new Option(d.label||'Camera '+(i+1),d.deviceId)));if(cams.some(d=>d.deviceId===old))el.value=old;else if(cams[index])el.value=cams[index].deviceId;else el.selectedIndex=-1;}
+ for(const [id,index] of [['qr-device',0],['face-device',1]]){const el=document.getElementById(id),old=el.value;el.replaceChildren();if(index===1)el.add(new Option('Không dùng camera 2',''));cams.forEach((d,i)=>el.add(new Option(d.label||'Camera '+(i+1),d.deviceId)));if(old&&cams.some(d=>d.deviceId===old))el.value=old;else el.value=cams[index]?.deviceId||'';}
+ const q=document.getElementById('qr-device'), f=document.getElementById('face-device');if(q.value===f.value)f.value=cams.find(d=>d.deviceId!==q.value)?.deviceId||'';
 }
 async function startFaceCamera(g){
  const request=++faceRequest, id=document.getElementById('face-device').value;
  if(!id||id===document.getElementById('qr-device').value){faceStatus('Cần hai thiết bị camera khác nhau; đối chiếu thủ công vẫn khả dụng.');return;}
- try{const stream=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:id}},audio:false});if(request!==faceRequest||g!==cameraGeneration||!cameraAllowed()){stream.getTracks().forEach(t=>t.stop());return;}faceStream=stream;const v=document.getElementById('face-video');v.srcObject=stream;await v.play();faceStatus('Camera 2 đang hoạt động — chờ mã QR');}catch(e){if(request===faceRequest)faceStatus('Không mở được camera 2: '+e.message);}
+ try{const stream=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:id},width:{ideal:640},height:{ideal:480},frameRate:{ideal:15}},audio:false});if(request!==faceRequest||g!==cameraGeneration||!cameraAllowed()){stream.getTracks().forEach(t=>t.stop());return;}faceStream=stream;const v=document.getElementById('face-video');v.srcObject=stream;await v.play();if(request!==faceRequest||g!==cameraGeneration||!cameraAllowed())return;faceStatus('Camera 2 đang hoạt động — chờ mã QR');}catch(e){if(request===faceRequest){stopFaceCamera();faceStatus('Không mở được camera 2: '+cameraError(e));}}
 }
-async function loadFaceModels(){if(!faceModels){const url='https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';faceModels=Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(url),faceapi.nets.faceLandmark68Net.loadFromUri(url),faceapi.nets.faceRecognitionNet.loadFromUri(url)]).catch(e=>{faceModels=null;throw e;});}return faceModels;}
+async function loadFaceModels(){if(!faceModels){const url='https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';faceModels=Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(url),faceapi.nets.faceLandmark68Net.loadFromUri(url),faceapi.nets.faceRecognitionNet.loadFromUri(url)]).catch(e=>{faceModels=null;throw e;});}return faceModels;}
 async function autoFaceCheck(img,g,done){
  const note=document.getElementById('portrait-note'), v=document.getElementById('face-video');
  const active=()=>!done()&&g===cameraGeneration&&cameraAllowed();
@@ -1864,5 +1874,8 @@ async function autoFaceCheck(img,g,done){
  }catch(e){if(active())note.textContent='AI không khả dụng: '+e.message+'. Có thể đối chiếu thủ công.';}return false;
 }
 
+document.getElementById('qr-device').addEventListener('change',()=>{if(cameraAllowed())startScanner();});
+document.getElementById('face-device').addEventListener('change',()=>{if(cameraAllowed())startScanner();});
+window.addEventListener('pagehide',()=>{stopScanner();});
 </script></body>
 </html>
